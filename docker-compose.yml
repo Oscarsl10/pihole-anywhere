@@ -1,0 +1,38 @@
+# Pi-hole running on a Windows PC with Docker Desktop.
+# More info: https://github.com/pi-hole/docker-pi-hole/ and https://docs.pi-hole.net/
+#
+# Copy .env.example to .env and set PIHOLE_PASSWORD and TZ before starting:
+#   docker compose up -d
+services:
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    ports:
+      # DNS
+      - "53:53/tcp"
+      - "53:53/udp"
+      # Web admin: http://<pc-ip>:8085/admin
+      - "8085:80/tcp"
+      # HTTPS (FTL generates a self-signed certificate)
+      - "443:443/tcp"
+    environment:
+      TZ: ${TZ:-UTC}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD:?Set PIHOLE_PASSWORD in .env}
+      # Required with Docker's bridge network: answer queries from any interface
+      FTLCONF_dns_listeningMode: 'ALL'
+      # Behind Docker Desktop every LAN client reaches Pi-hole from the same IP (NAT),
+      # so the default per-client limit (1000/min) would be hit quickly.
+      FTLCONF_dns_rateLimit_count: '20000'
+      # The Android app sends the device's real IP as EDNS Client Subnet so Pi-hole
+      # can show the real client. strip-subnet removes it before forwarding upstream
+      # (public resolvers reject private subnets).
+      FTLCONF_misc_dnsmasq_lines: 'strip-subnet'
+    volumes:
+      # Pi-hole databases and configuration
+      - './etc-pihole:/etc/pihole'
+    cap_add:
+      # See https://docs.pi-hole.net/docker/#note-on-capabilities
+      - NET_ADMIN
+      - SYS_TIME
+      - SYS_NICE
+    restart: unless-stopped
