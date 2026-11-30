@@ -36,3 +36,41 @@ services:
       - SYS_TIME
       - SYS_NICE
     restart: unless-stopped
+
+  # Optional: DNS-over-TLS (port 853) in front of Pi-hole for the iOS profile.
+  # Disabled by default (Compose profile "ios"). See ios-profile/README.md.
+  #   docker compose --profile ios up -d
+  # Fixed IP 172.19.0.53 so Pi-hole can label these queries (e.g. via dns.hosts).
+  dot:
+    profiles: ["ios"]
+    container_name: pihole-dot
+    image: adguard/dnsproxy:latest
+    command:
+      - --listen=0.0.0.0
+      - --port=0
+      - --tls-port=853
+      - --tls-crt=/certs/server.crt
+      - --tls-key=/certs/server.key
+      - --upstream=pihole:53
+      - --bootstrap=127.0.0.11:53
+      # If Pi-hole does not answer within 1 s, answer with Google instead
+      - --timeout=1s
+      - --fallback=8.8.8.8:53
+      - --fallback=8.8.4.4:53
+    ports:
+      - "853:853/tcp"
+    volumes:
+      - './ios-profile/certs/server.crt:/certs/server.crt:ro'
+      - './ios-profile/certs/server.key:/certs/server.key:ro'
+    networks:
+      default:
+        ipv4_address: 172.19.0.53
+    depends_on:
+      - pihole
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16
