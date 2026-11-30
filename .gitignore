@@ -1,0 +1,35 @@
+# Secrets and local configuration
+.env
+*.jks
+*.keystore
+keystore.properties
+local.properties
+ios-profile/certs/
+*.mobileconfig
+
+# Pi-hole data
+etc-pihole/
+etc-dnsmasq.d/
+
+# Windows watchdog runtime files
+windows/*.exe
+windows/*.log
+windows/*.log.old
+windows/status.json
+windows/dns-backup.json
+
+# Build outputs
+*.apk
+*.aab
+.gradle/
+build/
+.idea/
+*.iml
+ios/*.xcodeproj/
+ios/**/Info.plist
+ios/**/*.entitlements
+DerivedData/
+
+# OS
+.DS_Store
+Thumbs.db
